@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Aftertone — edit your photographs and explore color and tone from reference images."
+    />
+    <meta name="application-name" content="Aftertone" />
+    <meta name="apple-mobile-web-app-title" content="Aftertone" />
+    <title>Aftertone</title>
+    <link rel="icon" type="image/png" href="assets/pixel-cat.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <input id="photoInput" type="file" accept="image/*" hidden />
+    <input id="referenceInput" type="file" accept="image/*" multiple hidden />
+    <input
+      id="presetInput"
+      type="file"
+      accept=".json,application/json"
+      hidden
+    />
+
+    <header class="site-header">
+      <span class="brand-lockup">
+        <img
+          class="app-logo"
+          src="assets/pixel-cat.png"
+          width="40"
+          height="40"
+          alt=""
+          aria-hidden="true"
+        />
+        <span class="wordmark" role="img" aria-label="Aftertone">
+          <canvas
+            id="wordmarkCanvas"
+            width="360"
+            height="64"
+            aria-hidden="true"
+            hidden
+          ></canvas>
+          <span class="wordmark-text" aria-hidden="true">Aftertone</span>
+        </span>
+      </span>
+    </header>
+
+    <main class="editor-shell">
+      <section class="workspace" aria-label="Photo workspace">
+        <div class="workspace-toolbar">
+          <div class="photo-heading">
+            <div class="photo-heading-row">
+              <h1 id="photoName">Your workspace</h1>
+              <button
+                id="openPhoto"
+                class="icon-button"
+                type="button"
+                aria-label="Open photo"
+                title="Open photo"
+                hidden
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M3 6V4h5l2 2h7v10H3zM3 8h14" />
+                </svg>
+              </button>
+            </div>
+            <span id="photoDimensions" class="secondary" hidden></span>
+          </div>
+          <div class="history-tools" aria-label="Editing history">
+            <button
+              id="undoButton"
+              class="icon-button"
+              type="button"
+              aria-label="Undo"
+              title="Undo (⌘Z)"
+              disabled
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m7 5-4 4 4 4M3 9h8a5 5 0 0 1 5 5" />
+              </svg>
+            </button>
+            <button
+              id="redoButton"
+              class="icon-button"
+              type="button"
+              aria-label="Redo"
+              title="Redo (⇧⌘Z)"
+              disabled
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m13 5 4 4-4 4m4-4H9a5 5 0 0 0-5 5" />
+              </svg>
+            </button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button
+              id="compareButton"
+              class="text-button compare-button"
+              type="button"
+              aria-pressed="false"
+              disabled
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 3v14M7 5H3v10h4m6-10h4v10h-4" />
+              </svg>
+              Original
+            </button>
+            <button id="resetButton" class="text-button" type="button" disabled>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="canvasStage" class="canvas-stage" aria-label="Image preview">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-image-symbol" aria-hidden="true">
+              <svg viewBox="0 0 68 56">
+                <path d="M9 5h50v46H9z" />
+                <path d="m10 41 15-16 12 12 8-8 14 13" />
+                <circle cx="43" cy="18" r="4" />
+              </svg>
+            </div>
+            <h2>Start with a photograph.</h2>
+            <p>Drop a photo here, or choose one from your computer.</p>
+            <button id="emptyUpload" class="button button-light" type="button">
+              Choose photo
+            </button>
+            <span class="empty-formats">JPEG, PNG, WebP &amp; more</span>
+          </div>
+
+          <div id="imageFrame" class="image-frame" hidden>
+            <img
+              id="previewImage"
+              alt="Your edited photograph"
+              draggable="false"
+            />
+            <div id="cropOverlay" class="crop-overlay" hidden>
+              <div id="cropBox" class="crop-box">
+                <div class="crop-grid" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i>
+                </div>
+                <span class="crop-handle" data-handle="nw"></span>
+                <span class="crop-handle" data-handle="n"></span>
+                <span class="crop-handle" data-handle="ne"></span>
+                <span class="crop-handle" data-handle="e"></span>
+                <span class="crop-handle" data-handle="se"></span>
+                <span class="crop-handle" data-handle="s"></span>
+                <span class="crop-handle" data-handle="sw"></span>
+                <span class="crop-handle" data-handle="w"></span>
+              </div>
+            </div>
+            <button
+              id="rotationHandle"
+              class="rotation-handle"
+              type="button"
+              aria-label="Drag to rotate"
+              title="Drag to rotate"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M15.5 7a6 6 0 1 0 .1 5M15.5 3v4h-4" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="comparisonView" class="comparison-view" hidden>
+            <figure class="comparison-pane">
+              <figcaption id="compareLeftLabel">Edited</figcaption>
+              <img
+                id="compareLeftImage"
+                alt="Edited photograph"
+                draggable="false"
+              />
+            </figure>
+            <figure class="comparison-pane">
+              <figcaption id="compareRightLabel">Original</figcaption>
+              <img
+                id="compareRightImage"
+                alt="Original photograph"
+                draggable="false"
+              />
+            </figure>
+            <button
+              id="closeComparison"
+              class="icon-button comparison-close"
+              type="button"
+              aria-label="Close comparison"
+              title="Close comparison"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 5 10 10M15 5 5 15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="references-panel" aria-label="Style reference photos">
+          <div class="references-heading">
+            <h2>Reference photos</h2>
+          </div>
+          <div id="referenceStrip" class="reference-strip">
+            <div class="reference-slot is-empty">
+              <span class="reference-slot-plus">+</span><span>Reference 1</span>
+            </div>
+            <div class="reference-slot is-empty">
+              <span class="reference-slot-plus">+</span><span>Reference 2</span>
+            </div>
+            <div class="reference-slot is-empty">
+              <span class="reference-slot-plus">+</span><span>Reference 3</span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside id="sidebar" class="sidebar" aria-label="Editing controls">
+        <div class="sidebar-heading"><h2>Edit</h2></div>
+        <div id="toolsScroll" class="tools-scroll">
+          <details id="transformSection" class="tool-section" open>
+            <summary>
+              <span>Transform</span
+              ><svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </summary>
+            <div class="section-content">
+              <div class="control-block crop-controls">
+                <div class="control-heading">
+                  <label for="cropAspect">Crop</label
+                  ><button
+                    id="cropReset"
+                    class="small-text-button"
+                    type="button"
+                    disabled
+                  >
+                    Reset crop
+                  </button>
+                </div>
+                <div class="crop-options">
+                  <button
+                    id="cropToggle"
+                    class="button tool-button"
+                    type="button"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M5 2v13h13M2 5h13v13M8 5h7v7" />
+                    </svg>
+                    Adjust crop
+                  </button>
+                  <div class="select-wrap">
+                    <select
+                      id="cropAspect"
+                      aria-label="Crop aspect ratio"
+                      disabled
+                    >
+                      <option value="free">Free</option>
+                      <option value="1:1">1:1</option>
+                      <option value="4:3">4:3</option>
+                      <option value="3:2">3:2</option>
+                      <option value="16:9">16:9</option>
+                    </select>
+                  </div>
+                </div>
+                <p id="cropInfo" class="control-note">Full image</p>
+              </div>
+
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="rotation">Rotate</label>
+                  <div class="number-wrap">
+                    <input
+                      id="rotationValue"
+                      data-value="rotation"
+                      type="number"
+                      min="-180"
+                      max="180"
+                      step="0.1"
+                      value="0"
+                      aria-label="Rotation in degrees"
+                      disabled
+                    /><span>°</span>
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0.5">
+                  <input
+                    id="rotation"
+                    data-param="rotation"
+                    type="range"
+                    min="-180"
+                    max="180"
+                    step="0.1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+                <div class="two-buttons">
+                  <button
+                    id="rotateLeft"
+                    class="button tool-button"
+                    type="button"
+                    disabled
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M5 7a6 6 0 1 1-.3 6M5 3v4h4" /></svg
+                    >90° left
+                  </button>
+                  <button
+                    id="rotateRight"
+                    class="button tool-button"
+                    type="button"
+                    disabled
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M15 7a6 6 0 1 0 .3 6m-.3-10v4h-4" /></svg
+                    >90° right
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="control-heading">
+                  <span class="control-label">Flip</span>
+                </div>
+                <div class="two-buttons">
+                  <button
+                    id="flipHorizontal"
+                    class="button tool-button"
+                    type="button"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10 2v16M7 5l-4 5 4 5zm6 0 4 5-4 5z" /></svg
+                    >Horizontal
+                  </button>
+                  <button
+                    id="flipVertical"
+                    class="button tool-button"
+                    type="button"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M2 10h16M5 7l5-4 5 4zm0 6 5 4 5-4z" /></svg
+                    >Vertical
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="scale">Scale</label>
+                  <div class="number-wrap">
+                    <input
+                      id="scaleValue"
+                      data-value="scale"
+                      type="number"
+                      min="25"
+                      max="200"
+                      step="1"
+                      value="100"
+                      aria-label="Scale percentage"
+                      disabled
+                    /><span>%</span>
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0.42857143">
+                  <input
+                    id="scale"
+                    data-param="scale"
+                    type="range"
+                    min="25"
+                    max="200"
+                    step="1"
+                    value="100"
+                    disabled
+                  />
+                  <span
+                    class="range-tick"
+                    title="100% · original size"
+                    aria-hidden="true"
+                  ></span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details id="adjustSection" class="tool-section" open>
+            <summary>
+              <span>Adjust</span
+              ><svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </summary>
+            <div class="section-content">
+              <h3 class="subsection-heading">Color</h3>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="brightness">Brightness</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="brightnessValue"
+                      data-value="brightness"
+                      type="number"
+                      min="-100"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Brightness value"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0.5">
+                  <input
+                    id="brightness"
+                    data-param="brightness"
+                    type="range"
+                    min="-100"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="contrast">Contrast</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="contrastValue"
+                      data-value="contrast"
+                      type="number"
+                      min="-100"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Contrast value"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0.5">
+                  <input
+                    id="contrast"
+                    data-param="contrast"
+                    type="range"
+                    min="-100"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="saturation">Saturation</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="saturationValue"
+                      data-value="saturation"
+                      type="number"
+                      min="-100"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Saturation value"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0.5">
+                  <input
+                    id="saturation"
+                    data-param="saturation"
+                    type="range"
+                    min="-100"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <h3 class="subsection-heading detail-heading">Detail</h3>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="blur">Blur</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="blurValue"
+                      data-value="blur"
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="1"
+                      value="0"
+                      aria-label="Blur passes"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0">
+                  <input
+                    id="blur"
+                    data-param="blur"
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="sharpen">Sharpen</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="sharpenValue"
+                      data-value="sharpen"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Sharpen strength"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0">
+                  <input
+                    id="sharpen"
+                    data-param="sharpen"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="denoise">Denoise</label>
+                  <div class="number-wrap unitless">
+                    <input
+                      id="denoiseValue"
+                      data-value="denoise"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Denoise strength"
+                      disabled
+                    />
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0">
+                  <input
+                    id="denoise"
+                    data-param="denoise"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details id="styleSection" class="tool-section" open>
+            <summary>
+              <span>Style</span
+              ><svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </summary>
+            <div class="section-content">
+              <div class="control-heading">
+                <span class="control-label">Reference photos</span
+                ><span id="referenceCount" class="secondary">0 / 3</span>
+              </div>
+              <p class="section-description">
+                Borrow the color and tone of photos you love.
+              </p>
+              <button
+                id="addReferences"
+                class="button reference-upload"
+                type="button"
+                disabled
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 4v12M4 10h12" /></svg
+                >Add references
+              </button>
+              <p
+                id="styleStatus"
+                class="control-note"
+                role="status"
+                aria-live="polite"
+              >
+                Add up to 3 reference photos
+              </p>
+
+              <div class="control-block style-control">
+                <div class="control-heading">
+                  <label for="color_strength">Color match</label>
+                  <div class="number-wrap">
+                    <input
+                      id="color_strengthValue"
+                      data-value="color_strength"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Color match strength"
+                      disabled
+                    /><span>%</span>
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0">
+                  <input
+                    id="color_strength"
+                    data-param="color_strength"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="control-block">
+                <div class="control-heading">
+                  <label for="contrast_strength">Tone match</label>
+                  <div class="number-wrap">
+                    <input
+                      id="contrast_strengthValue"
+                      data-value="contrast_strength"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="0"
+                      aria-label="Tone match strength"
+                      disabled
+                    /><span>%</span>
+                  </div>
+                </div>
+                <div class="range-control" style="--tick-position: 0">
+                  <input
+                    id="contrast_strength"
+                    data-param="contrast_strength"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    disabled
+                  />
+                  <span class="range-tick" title="0" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="preset-actions">
+                <button
+                  id="savePreset"
+                  class="small-text-button"
+                  type="button"
+                  disabled
+                >
+                  Save look</button
+                ><span aria-hidden="true">/</span
+                ><button
+                  id="loadPreset"
+                  class="small-text-button"
+                  type="button"
+                  disabled
+                >
+                  Load look
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <footer class="export-panel" aria-label="Save edited image">
+          <div class="export-topline"><h2>Save image</h2></div>
+          <div class="export-fields">
+            <label class="visually-hidden" for="exportFormat"
+              >Output format</label
+            >
+            <div class="select-wrap">
+              <select id="exportFormat" aria-label="Output format">
+                <option value="png">PNG</option>
+                <option value="jpg">JPEG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+          </div>
+          <button
+            id="saveButton"
+            class="button button-light save-button"
+            type="button"
+            disabled
+          >
+            Save image
+          </button>
+        </footer>
+      </aside>
+      <button
+        id="sidebarToggle"
+        class="sidebar-toggle"
+        type="button"
+        aria-label="Hide editing panel"
+        title="Hide editing panel"
+        aria-expanded="true"
+        aria-controls="sidebar"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m7 5 5 5-5 5" />
+        </svg>
+      </button>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
